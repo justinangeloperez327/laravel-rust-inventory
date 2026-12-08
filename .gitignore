@@ -1,20 +1,17 @@
-*.log
-.DS_Store
-.env
-.env.backup
-.env.production
-/.cargo/config.local.toml
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.vite
-/.vscode
-/.zed
-/bootstrap/ssr
+# Rust
+/target
+
+# Node and Vite
 /node_modules
+/.vite
+
+# Vite build output and dev server hot file
 /public/build
 /public/hot
-/storage/framework/sessions/
-/target
-Thumbs.db
+
+# Vite SSR bundle
+/bootstrap/ssr
+
+# Local environment
+.env
+/.cargo/config.local.toml
