@@ -1,11 +1,14 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 
+import { LeaveGuard } from '@/components/overlays';
+
 import {
     Button,
     ButtonLink,
     Card,
     FormActions,
+    formWidth,
     PageHeader,
     Table,
     Td,
@@ -58,15 +61,18 @@ export default function Receive({ order, number }: Props) {
                 title={`Receive ${number}`}
                 description={`Delivery from ${order.supplier.name} into ${order.location.name}. Enter what actually arrived; anything short stays open on the order.`}
             />
-            <form onSubmit={submit}>
-                <Card>
+            <form onSubmit={submit} noValidate>
+                <LeaveGuard dirty={form.isDirty && !form.processing} />
+                <Card className="max-w-4xl">
                     {errors.lines && <p className="px-4 pt-3 text-sm text-red-700">{errors.lines}</p>}
                     <Table>
                         <thead>
                             <tr>
                                 <Th>Product</Th>
                                 <Th align="right">Ordered</Th>
-                                <Th align="right">Already received</Th>
+                                <Th align="right" className="hidden sm:table-cell">
+                                    Already received
+                                </Th>
                                 <Th align="right">Receiving now</Th>
                             </tr>
                         </thead>
@@ -80,11 +86,14 @@ export default function Receive({ order, number }: Props) {
                                         </div>
                                     </Td>
                                     <Td align="right">{formatCount(item.quantity_ordered)}</Td>
-                                    <Td align="right">{formatCount(item.quantity_received)}</Td>
+                                    <Td align="right" className="hidden sm:table-cell">
+                                        {formatCount(item.quantity_received)}
+                                    </Td>
                                     <Td align="right">
                                         <TextField
                                             label={`Quantity of ${item.product.name}`}
-                                            className="ml-auto w-28 [&_label]:sr-only"
+                                            hideLabel
+                                            className="ml-auto w-28"
                                             type="number"
                                             min="0"
                                             max={item.quantity_ordered - item.quantity_received}
@@ -99,9 +108,10 @@ export default function Receive({ order, number }: Props) {
                             ))}
                         </tbody>
                     </Table>
-                    <div className="p-4">
+                    <div className={`p-4 ${formWidth}`}>
                         <TextAreaField
                             label="Note"
+                            optional
                             value={form.data.note}
                             onChange={(event) => form.setData('note', event.target.value)}
                             hint="Delivery note number, damage, anything worth recording."
@@ -109,7 +119,7 @@ export default function Receive({ order, number }: Props) {
                         />
                     </div>
                     <FormActions>
-                        <Button type="submit" disabled={form.processing}>
+                        <Button type="submit" disabled={form.processing} aria-busy={form.processing}>
                             {form.processing ? 'Receiving…' : 'Receive into stock'}
                         </Button>
                         <ButtonLink href={`/purchase-orders/${order.id}`} variant="ghost">

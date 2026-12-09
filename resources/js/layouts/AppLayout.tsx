@@ -1,7 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { ConfirmHost } from '@/components/overlays';
+import { Button, cx } from '@/components/ui';
 import { roleLabels } from '@/lib/format';
 import type { Abilities } from '@/types';
 
@@ -45,15 +47,17 @@ const navigation: { heading?: string; items: NavItem[] }[] = [
 ];
 
 function isActive(current: string, href: string): boolean {
-    const path = current.split('?')[0];
+    const path = current.split(/[?#]/)[0];
 
     if (href === '/') {
         return path === '/';
     }
 
-    const base = href.replace(/\/create$/, '');
+    if (href.endsWith('/create')) {
+        return path === href;
+    }
 
-    return path === base || path.startsWith(`${base}/`);
+    return path === href || path.startsWith(`${href}/`);
 }
 
 interface Toast {
@@ -83,55 +87,65 @@ function Toasts() {
     }, [flash]);
 
     useEffect(() => {
-        const notices = toasts.filter((toast) => toast.kind === 'toast');
+        const notice = toasts.find((toast) => toast.kind === 'toast');
 
-        if (notices.length === 0) {
+        if (!notice) {
             return;
         }
 
         const timer = window.setTimeout(() => {
-            setToasts((current) => current.filter((toast) => toast.id !== notices[0].id));
-        }, 5000);
+            setToasts((current) => current.filter((toast) => toast.id !== notice.id));
+        }, 6000);
 
         return () => window.clearTimeout(timer);
     }, [toasts]);
 
     return (
+        <div className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:top-4 sm:right-4 sm:bottom-auto">
+            <div aria-live="polite" className="contents">
+                {toasts
+                    .filter((toast) => toast.kind === 'toast')
+                    .map((toast) => (
+                        <ToastCard key={toast.id} toast={toast} onDismiss={dismiss} />
+                    ))}
+            </div>
+            <div aria-live="assertive" className="contents">
+                {toasts
+                    .filter((toast) => toast.kind === 'error')
+                    .map((toast) => (
+                        <ToastCard key={toast.id} toast={toast} onDismiss={dismiss} />
+                    ))}
+            </div>
+        </div>
+    );
+
+    function dismiss(id: number) {
+        setToasts((current) => current.filter((toast) => toast.id !== id));
+    }
+}
+
+function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number) => void }) {
+    return (
         <div
-            aria-live="polite"
-            className="pointer-events-none fixed inset-x-4 top-4 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:right-4"
+            className={cx(
+                'pointer-events-auto flex w-full max-w-sm items-center gap-2 rounded-lg border bg-white py-2 pr-2 pl-4 text-sm shadow-md shadow-zinc-900/5',
+                toast.kind === 'error' ? 'border-red-200 text-red-800' : 'border-zinc-200 text-zinc-800',
+            )}
         >
-            {toasts.map((toast) => (
-                <div
-                    key={toast.id}
-                    role={toast.kind === 'error' ? 'alert' : 'status'}
-                    className={
-                        toast.kind === 'error'
-                            ? 'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm text-red-800 shadow-sm'
-                            : 'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-800 shadow-sm'
-                    }
-                >
-                    <p className="flex-1">{toast.message}</p>
-                    <button
-                        type="button"
-                        aria-label="Dismiss"
-                        className="-m-1 rounded p-1 text-zinc-500 hover:text-zinc-800"
-                        onClick={() => setToasts((current) => current.filter((item) => item.id !== toast.id))}
-                    >
-                        ✕
-                    </button>
-                </div>
-            ))}
+            <p className="flex-1">{toast.message}</p>
+            <Button variant="ghost" onClick={() => onDismiss(toast.id)}>
+                Dismiss
+            </Button>
         </div>
     );
 }
 
-function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+function Navigation() {
     const { url, props } = usePage();
     const can = props.auth.can;
 
     return (
-        <nav aria-label="Main" className="flex flex-col gap-5 px-3 py-4">
+        <nav aria-label="Main" className="flex flex-col gap-6 px-4 py-4">
             {navigation.map((group, index) => {
                 const items = group.items.filter((item) => !item.can || can[item.can]);
 
@@ -142,11 +156,11 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
                 return (
                     <div key={index}>
                         {group.heading && (
-                            <p className="mb-1 px-3 text-xs font-medium tracking-wide text-zinc-500 uppercase">
+                            <p className="mb-1 px-3 text-xs font-medium tracking-wide text-zinc-600 uppercase">
                                 {group.heading}
                             </p>
                         )}
-                        <ul className="flex flex-col gap-0.5">
+                        <ul className="flex flex-col gap-1">
                             {items.map((item) => {
                                 const active = isActive(url, item.href);
 
@@ -154,13 +168,13 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
                                     <li key={item.href}>
                                         <Link
                                             href={item.href}
-                                            onClick={onNavigate}
                                             aria-current={active ? 'page' : undefined}
-                                            className={
+                                            className={cx(
+                                                'flex min-h-9 items-center rounded-md px-3 text-sm pointer-coarse:min-h-11',
                                                 active
-                                                    ? 'block rounded-md bg-teal-50 px-3 py-2 text-sm font-medium text-teal-900'
-                                                    : 'block rounded-md px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-100'
-                                            }
+                                                    ? 'bg-teal-50 font-medium text-teal-900'
+                                                    : 'text-zinc-700 hover:bg-zinc-100',
+                                            )}
                                         >
                                             {item.label}
                                         </Link>
@@ -175,88 +189,145 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
     );
 }
 
+/** On narrow screens the sidebar becomes a modal menu: focus stays inside, Escape closes, focus returns. */
+function MobileMenu({ name }: { name: string }) {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+
+    function close() {
+        dialog.current?.close();
+    }
+
+    useEffect(() => router.on('navigate', close), []);
+
+    return (
+        <>
+            <Button
+                ref={trigger}
+                variant="ghost"
+                className="lg:hidden"
+                aria-haspopup="dialog"
+                onClick={() => dialog.current?.showModal()}
+            >
+                Menu
+            </Button>
+            <dialog
+                ref={dialog}
+                aria-label="Main menu"
+                onClose={() => trigger.current?.focus()}
+                onClick={(event) => event.target === event.currentTarget && close()}
+                className="slide-over-left fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-72 max-w-[85vw] border-r border-zinc-200 bg-white p-0 backdrop:bg-zinc-900/30"
+            >
+                <div className="flex items-center justify-between gap-2 border-b border-zinc-200 py-2 pr-2 pl-6">
+                    <span className="text-base font-semibold">{name}</span>
+                    <Button variant="ghost" onClick={close}>
+                        Close
+                    </Button>
+                </div>
+                <Navigation />
+            </dialog>
+        </>
+    );
+}
+
+function useKeyboardShortcuts() {
+    useEffect(() => {
+        function onKeyDown(event: KeyboardEvent) {
+            const target = event.target as HTMLElement;
+            const typing = target.closest('input, textarea, select, [contenteditable="true"]');
+
+            if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey) {
+                const search = document.querySelector<HTMLInputElement>('input[data-search]');
+
+                if (search) {
+                    event.preventDefault();
+                    search.focus();
+                }
+            }
+        }
+
+        document.addEventListener('keydown', onKeyDown);
+
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, []);
+
+    // After a save is rejected, take the person to the first field that needs attention.
+    useEffect(
+        () =>
+            router.on('error', () => {
+                requestAnimationFrame(() => {
+                    const field = document.querySelector<HTMLElement>('[aria-invalid="true"]');
+                    field?.focus();
+                    field?.scrollIntoView({ block: 'center' });
+                });
+            }),
+        [],
+    );
+}
+
 export default function AppLayout({ title, children }: { title: string; children: ReactNode }) {
     const { props } = usePage();
     const user = props.auth.user;
-    const [menuOpen, setMenuOpen] = useState(false);
 
-    useEffect(() => router.on('navigate', () => setMenuOpen(false)), []);
+    useKeyboardShortcuts();
 
     return (
         <>
             <Head title={title} />
+            <a
+                href="#main"
+                className="sr-only z-50 rounded-md bg-white px-4 py-2 focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+            >
+                Skip to content
+            </a>
             <div className="min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
-                <aside className="hidden border-r border-zinc-200 bg-white lg:flex lg:flex-col">
-                    <div className="border-b border-zinc-200 px-6 py-4">
-                        <Link href="/" className="text-base font-semibold tracking-tight">
-                            {props.name}
-                        </Link>
-                    </div>
-                    <div className="flex-1 overflow-y-auto">
+                <aside className="hidden border-r border-zinc-200 bg-white lg:block">
+                    <div className="sticky top-0 max-h-screen overflow-y-auto">
+                        <div className="border-b border-zinc-200 px-8 py-4">
+                            <Link href="/" className="text-base font-semibold tracking-tight">
+                                {props.name}
+                            </Link>
+                        </div>
                         <Navigation />
                     </div>
                 </aside>
 
-                {menuOpen && (
-                    <div className="fixed inset-0 z-40 lg:hidden">
-                        <button
-                            type="button"
-                            aria-label="Close menu"
-                            className="absolute inset-0 bg-zinc-900/30"
-                            onClick={() => setMenuOpen(false)}
-                        />
-                        <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-white shadow-lg">
-                            <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4">
-                                <span className="text-base font-semibold">{props.name}</span>
-                                <button
-                                    type="button"
-                                    aria-label="Close menu"
-                                    className="rounded p-2 text-zinc-600 hover:bg-zinc-100"
-                                    onClick={() => setMenuOpen(false)}
-                                >
-                                    ✕
-                                </button>
-                            </div>
-                            <Navigation onNavigate={() => setMenuOpen(false)} />
-                        </div>
-                    </div>
-                )}
-
                 <div className="flex min-w-0 flex-col">
-                    <header className="flex items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 py-3 sm:px-6">
-                        <button
-                            type="button"
-                            className="inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 lg:hidden"
-                            aria-expanded={menuOpen}
-                            onClick={() => setMenuOpen(true)}
-                        >
-                            <span aria-hidden="true">☰</span> Menu
-                        </button>
-                        <div className="hidden lg:block" />
+                    <header className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-white px-2 py-2 sm:px-6">
+                        <div className="flex items-center gap-2">
+                            <MobileMenu name={props.name} />
+                            <Link href="/" className="text-sm font-semibold lg:hidden">
+                                {props.name}
+                            </Link>
+                        </div>
                         {user && (
                             <div className="flex items-center gap-1 text-sm">
                                 <Link
                                     href="/profile/edit"
-                                    className="rounded-md px-3 py-2 text-zinc-700 hover:bg-zinc-100"
+                                    className="flex min-h-9 items-center gap-2 rounded-md px-3 text-zinc-700 hover:bg-zinc-100 pointer-coarse:min-h-11"
                                 >
-                                    {user.name}
-                                    <span className="ml-2 text-xs text-zinc-500">{roleLabels[user.role]}</span>
+                                    <span className="max-sm:hidden">{user.name}</span>
+                                    <span className="text-xs text-zinc-600 max-sm:hidden">{roleLabels[user.role]}</span>
+                                    <span className="whitespace-nowrap sm:hidden">Profile</span>
                                 </Link>
                                 <Link
                                     href="/logout"
                                     method="post"
                                     as="button"
-                                    className="rounded-md px-3 py-2 text-zinc-700 hover:bg-zinc-100"
+                                    className="min-h-9 rounded-md px-3 whitespace-nowrap text-zinc-700 hover:bg-zinc-100 pointer-coarse:min-h-11"
                                 >
                                     Log out
                                 </Link>
                             </div>
                         )}
                     </header>
-                    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+                    <main id="main" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+                        {children}
+                    </main>
                 </div>
             </div>
             <Toasts />
+            <ConfirmHost />
         </>
     );
 }

@@ -22,6 +22,7 @@ export default function Dashboard({ summary, low_stock, recent_movements }: Prop
         <AppLayout title="Dashboard">
             <PageHeader
                 title="Dashboard"
+                description="What's in stock, what needs reordering, and what moved most recently."
                 actions={
                     <>
                         <ButtonLink href="/stock-receipts/create" variant="secondary">
@@ -32,7 +33,7 @@ export default function Dashboard({ summary, low_stock, recent_movements }: Prop
                 }
             />
 
-            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <Stat label="Stock value" value={formatMoney(summary.stock_value)} hint="At average cost" />
                 <Stat
                     label="Units on hand"
@@ -51,7 +52,10 @@ export default function Dashboard({ summary, low_stock, recent_movements }: Prop
                 <Card
                     title="Needs reordering"
                     actions={
-                        <TextLink href="/low-stock" className="text-sm">
+                        <TextLink
+                            href="/low-stock"
+                            className="inline-flex min-h-9 items-center text-sm pointer-coarse:min-h-11"
+                        >
                             View all
                         </TextLink>
                     }
@@ -60,7 +64,9 @@ export default function Dashboard({ summary, low_stock, recent_movements }: Prop
                         <thead>
                             <tr>
                                 <Th>Product</Th>
-                                <Th align="right">On hand</Th>
+                                <Th align="right" sorted="ascending">
+                                    On hand
+                                </Th>
                                 <Th align="right">Reorder at</Th>
                             </tr>
                         </thead>
@@ -78,7 +84,17 @@ export default function Dashboard({ summary, low_stock, recent_movements }: Prop
                                 </tr>
                             ))}
                             {low_stock.length === 0 && (
-                                <EmptyRow colSpan={3}>Every product is above its reorder point.</EmptyRow>
+                                <EmptyRow
+                                    colSpan={3}
+                                    title="Nothing to reorder"
+                                    action={
+                                        <ButtonLink href="/products" variant="secondary">
+                                            Review reorder points
+                                        </ButtonLink>
+                                    }
+                                >
+                                    Every active product is above its reorder point.
+                                </EmptyRow>
                             )}
                         </tbody>
                     </Table>
@@ -87,12 +103,18 @@ export default function Dashboard({ summary, low_stock, recent_movements }: Prop
                 <Card
                     title="Recent activity"
                     actions={
-                        <TextLink href="/stock-movements" className="text-sm">
+                        <TextLink
+                            href="/stock-movements"
+                            className="inline-flex min-h-9 items-center text-sm pointer-coarse:min-h-11"
+                        >
                             All movements
                         </TextLink>
                     }
                 >
-                    <MovementTable movements={recent_movements} />
+                    <MovementTable
+                        movements={recent_movements}
+                        emptyAction={<ButtonLink href="/stock-receipts/create">Receive stock</ButtonLink>}
+                    />
                 </Card>
             </div>
         </AppLayout>

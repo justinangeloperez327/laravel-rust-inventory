@@ -13,7 +13,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut order: Purchase
         order.status,
         PurchaseOrderStatus::Received | PurchaseOrderStatus::Cancelled
     ) {
-        inertia::flash("error", "This purchase order is already closed.")?;
+        inertia::flash("error", "This order is already closed, so there is nothing to cancel.")?;
 
         return Ok(redirect!(purchase_orders::show, &order));
     }

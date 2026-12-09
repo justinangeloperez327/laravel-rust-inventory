@@ -296,3 +296,26 @@ async fn receiving_from_a_purchase_order_updates_the_average_cost(app: Applicati
 
     Ok(())
 }
+
+#[laravel::test]
+async fn purchase_orders_can_be_found_by_number_or_supplier_reference(app: Application) -> laravel::Result<()> {
+    let manager = User::factory().manager().create().await?;
+    let quoted = create!(PurchaseOrder::factory() { supplier_reference: Some("Q-7781".to_string()) }).await?;
+    let other = PurchaseOrder::factory().create().await?;
+
+    app.get("/purchase-orders?search=Q-77")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .has_count("purchase_orders.data", 1)
+        .equals("purchase_orders.data.0.id", quoted.id);
+
+    app.get(format!("/purchase-orders?search={}", other.number()))
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .has_count("purchase_orders.data", 1)
+        .equals("purchase_orders.data.0.id", other.id);
+
+    Ok(())
+}

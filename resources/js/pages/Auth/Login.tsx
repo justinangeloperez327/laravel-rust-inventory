@@ -22,6 +22,7 @@ export default function Login() {
                     <Form
                         action="/login"
                         method="post"
+                        noValidate
                         resetOnError={['password']}
                         className="mt-6 flex flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-6"
                     >
@@ -45,7 +46,7 @@ export default function Login() {
                                     error={errors.password}
                                 />
                                 <Checkbox label="Remember me" name="remember" />
-                                <Button type="submit" disabled={processing} className="w-full">
+                                <Button type="submit" disabled={processing} aria-busy={processing} className="w-full">
                                     {processing ? 'Logging in…' : 'Log in'}
                                 </Button>
                             </>

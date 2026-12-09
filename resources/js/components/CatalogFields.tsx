@@ -5,23 +5,55 @@ type Errors = Record<string, string | undefined>;
 
 export function CategoryFields({ category, errors }: { category?: Category; errors: Errors }) {
     return (
-        <FormBody>
+        <div className="grid grid-cols-1 gap-4 p-4">
             <TextField
                 label="Name"
                 name="name"
                 defaultValue={category?.name}
                 required
+                maxLength={255}
                 error={errors.name}
-                className="sm:col-span-2"
             />
             <TextAreaField
                 label="Description"
                 name="description"
+                optional
                 defaultValue={category?.description ?? ''}
                 error={errors.description}
-                className="sm:col-span-2"
             />
-        </FormBody>
+        </div>
+    );
+}
+
+export function LocationFields({ location, errors }: { location?: Location; errors: Errors }) {
+    return (
+        <div className="grid grid-cols-1 gap-4 p-4">
+            <TextField
+                label="Code"
+                name="code"
+                defaultValue={location?.code}
+                required
+                maxLength={20}
+                placeholder="WH-2"
+                hint="Short and unique. Letters, numbers, dashes and underscores."
+                error={errors.code}
+            />
+            <TextField
+                label="Name"
+                name="name"
+                defaultValue={location?.name}
+                required
+                maxLength={255}
+                error={errors.name}
+            />
+            <TextAreaField
+                label="Address"
+                name="address"
+                optional
+                defaultValue={location?.address ?? ''}
+                error={errors.address}
+            />
+        </div>
     );
 }
 
@@ -33,12 +65,15 @@ export function SupplierFields({ supplier, errors }: { supplier?: Supplier; erro
                 name="name"
                 defaultValue={supplier?.name}
                 required
+                maxLength={255}
                 error={errors.name}
                 className="sm:col-span-2"
             />
             <TextField
                 label="Contact name"
                 name="contact_name"
+                optional
+                autoComplete="off"
                 defaultValue={supplier?.contact_name ?? ''}
                 error={errors.contact_name}
             />
@@ -46,6 +81,8 @@ export function SupplierFields({ supplier, errors }: { supplier?: Supplier; erro
                 label="Email"
                 name="email"
                 type="email"
+                optional
+                placeholder="orders@supplier.com"
                 defaultValue={supplier?.email ?? ''}
                 error={errors.email}
             />
@@ -53,45 +90,24 @@ export function SupplierFields({ supplier, errors }: { supplier?: Supplier; erro
                 label="Phone"
                 name="phone"
                 type="tel"
+                optional
                 defaultValue={supplier?.phone ?? ''}
                 error={errors.phone}
             />
             <TextAreaField
                 label="Address"
                 name="address"
+                optional
                 defaultValue={supplier?.address ?? ''}
                 error={errors.address}
             />
             <TextAreaField
                 label="Notes"
                 name="notes"
+                optional
                 defaultValue={supplier?.notes ?? ''}
                 error={errors.notes}
                 hint="Account numbers, lead times, minimum order values."
-                className="sm:col-span-2"
-            />
-        </FormBody>
-    );
-}
-
-export function LocationFields({ location, errors }: { location?: Location; errors: Errors }) {
-    return (
-        <FormBody>
-            <TextField
-                label="Code"
-                name="code"
-                defaultValue={location?.code}
-                required
-                maxLength={20}
-                hint="Short and unique, for example WH or STORE-2."
-                error={errors.code}
-            />
-            <TextField label="Name" name="name" defaultValue={location?.name} required error={errors.name} />
-            <TextAreaField
-                label="Address"
-                name="address"
-                defaultValue={location?.address ?? ''}
-                error={errors.address}
                 className="sm:col-span-2"
             />
         </FormBody>
@@ -111,11 +127,27 @@ export function ProductFields({
 }) {
     return (
         <FormBody>
-            <TextField label="SKU" name="sku" defaultValue={product?.sku} required maxLength={64} error={errors.sku} />
-            <TextField label="Name" name="name" defaultValue={product?.name} required error={errors.name} />
+            <TextField
+                label="SKU"
+                name="sku"
+                defaultValue={product?.sku}
+                required
+                maxLength={64}
+                placeholder="HW-SCR-40"
+                error={errors.sku}
+            />
+            <TextField
+                label="Name"
+                name="name"
+                defaultValue={product?.name}
+                required
+                maxLength={255}
+                error={errors.name}
+            />
             <SelectField
                 label="Category"
                 name="category_id"
+                optional
                 defaultValue={product?.category_id ?? ''}
                 error={errors.category_id}
             >
@@ -129,6 +161,7 @@ export function ProductFields({
             <SelectField
                 label="Supplier"
                 name="supplier_id"
+                optional
                 defaultValue={product?.supplier_id ?? ''}
                 error={errors.supplier_id}
             >
@@ -145,10 +178,17 @@ export function ProductFields({
                 defaultValue={product?.unit ?? 'pcs'}
                 required
                 maxLength={20}
-                hint="How it's counted: pcs, box, roll, pair…"
+                hint="How it's counted: pcs, box, roll, pair."
                 error={errors.unit}
             />
-            <TextField label="Barcode" name="barcode" defaultValue={product?.barcode ?? ''} error={errors.barcode} />
+            <TextField
+                label="Barcode"
+                name="barcode"
+                optional
+                defaultValue={product?.barcode ?? ''}
+                maxLength={64}
+                error={errors.barcode}
+            />
             <TextField
                 label="Cost price"
                 name="cost_price"
@@ -161,7 +201,7 @@ export function ProductFields({
                 hint={
                     product
                         ? 'Receipts update this to the weighted average cost.'
-                        : 'Used to value stock until the first receipt.'
+                        : 'Values stock until the first receipt.'
                 }
                 error={errors.cost_price}
             />
@@ -201,6 +241,7 @@ export function ProductFields({
             <TextAreaField
                 label="Description"
                 name="description"
+                optional
                 defaultValue={product?.description ?? ''}
                 error={errors.description}
                 className="sm:col-span-2"

@@ -10,7 +10,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut order: Purchase
     user.authorize(InventoryPolicy::manage_purchasing, ()).await?;
 
     if !order.is_draft() {
-        inertia::flash("error", "This purchase order has already been placed.")?;
+        inertia::flash("error", "This order was already placed. Nothing was changed.")?;
 
         return Ok(redirect!(purchase_orders::show, &order));
     }

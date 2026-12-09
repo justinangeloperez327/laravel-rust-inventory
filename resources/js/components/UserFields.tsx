@@ -11,7 +11,14 @@ const roleHints: Record<Role, string> = {
 export default function UserFields({ user, errors }: { user?: User; errors: Record<string, string | undefined> }) {
     return (
         <FormBody>
-            <TextField label="Name" name="name" defaultValue={user?.name} required error={errors.name} />
+            <TextField
+                label="Name"
+                name="name"
+                defaultValue={user?.name}
+                required
+                autoComplete="off"
+                error={errors.name}
+            />
             <TextField
                 label="Email"
                 name="email"
@@ -39,7 +46,8 @@ export default function UserFields({ user, errors }: { user?: User; errors: Reco
                 type="password"
                 autoComplete="new-password"
                 required={!user}
-                hint={user ? 'Leave blank to keep the current password.' : undefined}
+                optional={Boolean(user)}
+                hint={user ? 'Leave blank to keep the current password.' : 'At least 8 characters.'}
                 error={errors.password}
             />
             <TextField
@@ -48,10 +56,17 @@ export default function UserFields({ user, errors }: { user?: User; errors: Reco
                 type="password"
                 autoComplete="new-password"
                 required={!user}
+                optional={Boolean(user)}
+                requiredMessage="Repeat the password."
             />
             {user && (
                 <div className="sm:col-span-2">
-                    <Checkbox label="Active — can sign in" name="active" defaultChecked={!user.deactivated_at} />
+                    <Checkbox
+                        label="Active"
+                        hint="Deactivated users are signed out and can't sign in."
+                        name="active"
+                        defaultChecked={!user.deactivated_at}
+                    />
                     {errors.active && <p className="mt-1 text-sm text-red-700">{errors.active}</p>}
                 </div>
             )}

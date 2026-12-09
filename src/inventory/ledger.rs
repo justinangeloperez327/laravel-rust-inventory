@@ -43,7 +43,10 @@ pub async fn record(changes: Vec<Change>, error_field: &str) -> laravel::Result<
                 let mut errors = InvalidInput::new();
                 errors.add(
                     error_field,
-                    format!("Not enough stock: only {} available at this location.", level.quantity),
+                    format!(
+                        "Only {} available at this location. Lower the quantity, or transfer stock here first.",
+                        level.quantity
+                    ),
                 );
                 return Err(errors.into());
             }

@@ -56,24 +56,12 @@ pub async fn index(Query(filters): Query<CategoryFilters>) -> laravel::Result<Pa
     Ok(inertia::render("Categories/Index", props! { categories, filters }))
 }
 
-pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    user.authorize(InventoryPolicy::manage_catalog, ()).await?;
-
-    Ok(inertia::render("Categories/Create", ()))
-}
-
 pub async fn store(Valid(input): Valid<NewCategory>) -> laravel::Result<Redirect> {
     let category = create!(Category { ..input }).await?;
 
     inertia::flash("toast", format!("Category {} created.", category.name))?;
 
     Ok(redirect!(index))
-}
-
-pub async fn edit(Authenticated(user): Authenticated<User>, category: Category) -> laravel::Result<Page> {
-    user.authorize(InventoryPolicy::manage_catalog, ()).await?;
-
-    Ok(inertia::render("Categories/Edit", props! { category }))
 }
 
 pub async fn update(mut category: Category, Valid(input): Valid<EditCategory>) -> laravel::Result<Redirect> {

@@ -1,5 +1,8 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+
+import { DraftNotice, LeaveGuard, readDraft, writeDraft } from '@/components/overlays';
 
 import {
     Button,
@@ -56,7 +59,10 @@ export default function PurchaseOrderForm({
     submitLabel,
     cancelHref,
 }: Props) {
-    const form = useForm<PurchaseOrderData>(initial);
+    const draftKey = `draft:${method}:${action}`;
+    const [draft] = useState(() => readDraft<PurchaseOrderData>(draftKey));
+    const [restoredAt, setRestoredAt] = useState(draft?.savedAt ?? null);
+    const form = useForm<PurchaseOrderData>(draft?.values ?? initial);
     const { data, setData, errors, processing } = form;
     const fieldErrors = errors as Record<string, string | undefined>;
 
@@ -76,17 +82,33 @@ export default function PurchaseOrderForm({
         updateItem(index, { product_id: product ? product.id : '', unit_cost: product ? product.cost_price : '0.00' });
     }
 
+    useEffect(() => {
+        if (form.isDirty) {
+            writeDraft(draftKey, data);
+        }
+    }, [data, form.isDirty, draftKey]);
+
+    function discardDraft() {
+        window.localStorage.removeItem(draftKey);
+        form.setData(initial);
+        form.setDefaults(initial);
+        setRestoredAt(null);
+    }
+
     function submit(event: FormEvent) {
         event.preventDefault();
-        form.submit(method, action);
+        form.submit(method, action, { onSuccess: () => window.localStorage.removeItem(draftKey) });
     }
 
     return (
-        <form onSubmit={submit} className="flex flex-col gap-6">
+        <form onSubmit={submit} noValidate className="flex max-w-5xl flex-col gap-6">
+            <LeaveGuard dirty={(form.isDirty || restoredAt !== null) && !processing} />
             <Card title="Order">
+                <DraftNotice savedAt={restoredAt} onDiscard={discardDraft} />
                 <FormBody>
                     <SelectField
                         label="Supplier"
+                        requiredMessage="Choose a supplier."
                         value={data.supplier_id}
                         onChange={(event) =>
                             setData('supplier_id', event.target.value ? Number(event.target.value) : '')
@@ -105,6 +127,7 @@ export default function PurchaseOrderForm({
                     </SelectField>
                     <SelectField
                         label="Deliver to"
+                        requiredMessage="Choose where the delivery goes."
                         value={data.location_id}
                         onChange={(event) =>
                             setData('location_id', event.target.value ? Number(event.target.value) : '')
@@ -123,13 +146,15 @@ export default function PurchaseOrderForm({
                     </SelectField>
                     <TextField
                         label="Supplier reference"
+                        optional
                         value={data.supplier_reference}
                         onChange={(event) => setData('supplier_reference', event.target.value)}
-                        hint="Their quote or order number, if any."
+                        hint="Their quote or order number."
                         error={errors.supplier_reference}
                     />
                     <TextField
                         label="Expected delivery"
+                        optional
                         type="date"
                         value={data.expected_on}
                         onChange={(event) => setData('expected_on', event.target.value)}
@@ -137,6 +162,7 @@ export default function PurchaseOrderForm({
                     />
                     <TextAreaField
                         label="Notes"
+                        optional
                         value={data.notes}
                         onChange={(event) => setData('notes', event.target.value)}
                         error={errors.notes}
@@ -158,6 +184,7 @@ export default function PurchaseOrderForm({
                         >
                             <SelectField
                                 label="Product"
+                                requiredMessage="Choose a product for this line."
                                 value={item.product_id}
                                 onChange={(event) => chooseProduct(index, event.target.value)}
                                 required
@@ -210,7 +237,7 @@ export default function PurchaseOrderForm({
                                 required
                                 error={fieldErrors[`items.${index}.unit_cost`]}
                             />
-                            <div className="text-sm sm:pt-7 sm:text-right">
+                            <div className="text-sm sm:pt-8 sm:text-right">
                                 <span className="text-zinc-500 sm:hidden">Line total </span>
                                 <span className="tabular-nums">{formatMoney(lineTotal(item))}</span>
                             </div>
@@ -218,6 +245,7 @@ export default function PurchaseOrderForm({
                                 <Button
                                     variant="ghost"
                                     aria-label={`Remove line ${index + 1}`}
+                                    className="text-red-700"
                                     onClick={() =>
                                         setData(
                                             'items',

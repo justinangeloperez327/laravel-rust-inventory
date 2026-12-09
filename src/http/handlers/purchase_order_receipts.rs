@@ -29,7 +29,10 @@ pub struct ReceiptLine {
 
 pub async fn create(mut order: PurchaseOrder) -> laravel::Result<Page> {
     if !order.is_receivable() {
-        laravel::abort!(403, "Only placed purchase orders can be received.");
+        laravel::abort!(
+            403,
+            "Only placed orders can be received. Place the order first, then receive the delivery."
+        );
     }
 
     order
@@ -60,7 +63,7 @@ pub async fn store(
             .await?;
 
         if !order.is_receivable() {
-            invalid!(lines => "Only placed purchase orders can be received.");
+            invalid!(lines => "Only placed orders can be received. Place the order first, then receive the delivery.");
         }
 
         let mut items: HashMap<i64, PurchaseOrderItem> = order
@@ -80,14 +83,20 @@ pub async fn store(
             }
 
             let Some(item) = items.get(&line.item_id) else {
-                errors.add(format!("lines.{index}.item_id"), "This item isn't on the order.");
+                errors.add(
+                    format!("lines.{index}.item_id"),
+                    "This item is no longer on the order. Reload the page and try again.",
+                );
                 continue;
             };
 
             if line.quantity > item.quantity_outstanding() {
                 errors.add(
                     format!("lines.{index}.quantity"),
-                    format!("Only {} still to receive.", item.quantity_outstanding()),
+                    format!(
+                        "Only {} still to receive. Enter that or less.",
+                        item.quantity_outstanding()
+                    ),
                 );
                 continue;
             }

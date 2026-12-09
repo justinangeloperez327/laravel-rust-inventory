@@ -1,8 +1,9 @@
-import { Form, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 
+import ListToolbar from '@/components/ListToolbar';
 import { StatusBadge } from '@/components/MovementBadge';
 import Pagination from '@/components/Pagination';
-import { Button, ButtonLink, Card, EmptyRow, PageHeader, SelectField, Table, Td, TextLink, Th } from '@/components/ui';
+import { ButtonLink, Card, EmptyRow, PageHeader, Table, Td, TextLink, Th } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import { formatDate, formatMoney, statusLabels } from '@/lib/format';
 import type { Location, Paginated, PurchaseOrder, PurchaseOrderStatus, Supplier } from '@/types';
@@ -11,12 +12,16 @@ type Row = PurchaseOrder & { supplier: Supplier; location: Location; number: str
 
 interface Props {
     purchase_orders: Paginated<Row>;
-    filters: { status: PurchaseOrderStatus | null; supplier_id: number | null };
+    filters: { search: string; status: PurchaseOrderStatus | null; supplier_id: number | null };
     suppliers: Supplier[];
 }
 
 export default function Index({ purchase_orders, filters, suppliers }: Props) {
     const { can } = usePage().props.auth;
+    const filtered = filters.search !== '' || filters.status !== null || filters.supplier_id !== null;
+    const newOrder = can.manage_purchasing && (
+        <ButtonLink href="/purchase-orders/create">New purchase order</ButtonLink>
+    );
 
     return (
         <AppLayout title="Purchase orders">
@@ -35,39 +40,38 @@ export default function Index({ purchase_orders, filters, suppliers }: Props) {
                 }
             />
             <Card>
-                <Form
+                <ListToolbar
                     action="/purchase-orders"
-                    method="get"
-                    className="grid grid-cols-1 items-end gap-3 border-b border-zinc-200 p-4 sm:grid-cols-[1fr_1fr_auto] lg:max-w-3xl"
-                >
-                    <SelectField label="Status" name="status" defaultValue={filters.status ?? ''}>
-                        <option value="">Any status</option>
-                        {(Object.keys(statusLabels) as PurchaseOrderStatus[]).map((status) => (
-                            <option key={status} value={status}>
-                                {statusLabels[status]}
-                            </option>
-                        ))}
-                    </SelectField>
-                    <SelectField label="Supplier" name="supplier_id" defaultValue={filters.supplier_id ?? ''}>
-                        <option value="">All suppliers</option>
-                        {suppliers.map((supplier) => (
-                            <option key={supplier.id} value={supplier.id}>
-                                {supplier.name}
-                            </option>
-                        ))}
-                    </SelectField>
-                    <Button type="submit" variant="secondary">
-                        Filter
-                    </Button>
-                </Form>
+                    searchLabel="Search order numbers and references"
+                    search={filters.search}
+                    filters={[
+                        {
+                            name: 'status',
+                            label: 'Status',
+                            value: filters.status,
+                            anyLabel: 'Any status',
+                            options: (Object.keys(statusLabels) as PurchaseOrderStatus[]).map((status) => ({
+                                value: status,
+                                label: statusLabels[status],
+                            })),
+                        },
+                        {
+                            name: 'supplier_id',
+                            label: 'Supplier',
+                            value: filters.supplier_id,
+                            anyLabel: 'All suppliers',
+                            options: suppliers.map((supplier) => ({ value: supplier.id, label: supplier.name })),
+                        },
+                    ]}
+                />
                 <Table>
                     <thead>
                         <tr>
-                            <Th>Order</Th>
+                            <Th sorted="descending">Order</Th>
                             <Th>Supplier</Th>
                             <Th>Status</Th>
-                            <Th>Deliver to</Th>
-                            <Th>Expected</Th>
+                            <Th className="hidden md:table-cell">Deliver to</Th>
+                            <Th className="hidden md:table-cell">Expected</Th>
                             <Th align="right">Total</Th>
                         </tr>
                     </thead>
@@ -82,23 +86,34 @@ export default function Index({ purchase_orders, filters, suppliers }: Props) {
                                 <Td>
                                     <StatusBadge status={order.status} />
                                 </Td>
-                                <Td className="text-zinc-600">{order.location.name}</Td>
-                                <Td className="text-zinc-600">
+                                <Td className="hidden text-zinc-600 md:table-cell">{order.location.name}</Td>
+                                <Td className="hidden text-zinc-600 md:table-cell">
                                     {order.expected_on ? formatDate(order.expected_on) : '—'}
                                 </Td>
                                 <Td align="right">{formatMoney(order.total)}</Td>
                             </tr>
                         ))}
-                        {purchase_orders.data.length === 0 && (
-                            <EmptyRow colSpan={6}>
-                                {filters.status || filters.supplier_id
-                                    ? 'No purchase orders match these filters.'
-                                    : 'No purchase orders yet.'}
-                            </EmptyRow>
-                        )}
+                        {purchase_orders.data.length === 0 &&
+                            (filtered ? (
+                                <EmptyRow
+                                    colSpan={6}
+                                    title="No purchase orders match"
+                                    action={
+                                        <ButtonLink href="/purchase-orders" variant="secondary">
+                                            Clear all filters
+                                        </ButtonLink>
+                                    }
+                                >
+                                    Search by order number, like PO-00012, or the supplier's reference.
+                                </EmptyRow>
+                            ) : (
+                                <EmptyRow colSpan={6} title="No purchase orders yet" action={newOrder}>
+                                    Raise an order with a supplier, then receive the delivery straight into stock.
+                                </EmptyRow>
+                            ))}
                     </tbody>
                 </Table>
-                <Pagination page={purchase_orders} />
+                <Pagination page={purchase_orders} noun="purchase orders" />
             </Card>
         </AppLayout>
     );

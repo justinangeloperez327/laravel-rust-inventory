@@ -112,7 +112,10 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, supplier: Supplie
     user.authorize(InventoryPolicy::manage_catalog, ()).await?;
 
     if supplier.purchase_orders().exists().await? {
-        inertia::flash("error", "This supplier has purchase orders, so it can't be deleted.")?;
+        inertia::flash(
+            "error",
+            "This supplier has purchase orders, which must be kept. Edit its details instead if they have changed.",
+        )?;
 
         return Ok(redirect!(show, &supplier));
     }

@@ -98,11 +98,11 @@ pub async fn update(
     Valid(input): Valid<EditUser>,
 ) -> laravel::Result<Redirect> {
     if admin.id == user.id && input.role != Role::Admin {
-        invalid!(role => "You can't remove your own admin access.");
+        invalid!(role => "Admins can't remove their own admin access. Ask another admin to change this role.");
     }
 
     if admin.id == user.id && !input.active {
-        invalid!(active => "You can't deactivate your own account.");
+        invalid!(active => "Admins can't deactivate their own account. Ask another admin to do it.");
     }
 
     let deactivated_at: Option<Timestamp> = match input.active {

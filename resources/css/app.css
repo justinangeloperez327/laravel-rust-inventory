@@ -7,6 +7,8 @@
 @source not '../../target';
 
 @theme {
+    /* Secondary text at 14px reads at the body rhythm (1.5), not Tailwind's tighter default. */
+    --text-sm--line-height: 1.5;
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
@@ -22,7 +24,42 @@
     }
 }
 
+@keyframes slide-in-right {
+    from {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes slide-in-left {
+    from {
+        transform: translateX(-100%);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.slide-over[open] {
+    animation: slide-in-right 200ms ease-out;
+}
+
+.slide-over-left[open] {
+    animation: slide-in-left 200ms ease-out;
+}
+
+.fade-in[open] {
+    animation: fade-in 150ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .slide-over[open],
+    .slide-over-left[open] {
+        animation-name: fade-in;
+    }
+
     *,
     *::before,
     *::after {

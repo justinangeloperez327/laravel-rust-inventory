@@ -8,6 +8,9 @@ use crate::models::{Location, MovementType, Product, StockMovement};
 #[laravel::query]
 #[derive(Clone, Serialize)]
 pub struct MovementFilters {
+    #[default]
+    #[validate(max_length(100))]
+    pub search: String,
     pub product_id: Option<i64>,
     pub location_id: Option<i64>,
     #[serde(rename = "type")]
@@ -16,6 +19,11 @@ pub struct MovementFilters {
 
 impl MovementFilters {
     pub fn apply(&self, mut query: Builder<StockMovement>) -> Builder<StockMovement> {
+        if !self.search.is_empty() {
+            query = query
+                .filter(StockMovement::reference.contains(&self.search) | StockMovement::note.contains(&self.search));
+        }
+
         if let Some(product_id) = self.product_id {
             query = query.filter(StockMovement::product_id.eq(product_id));
         }

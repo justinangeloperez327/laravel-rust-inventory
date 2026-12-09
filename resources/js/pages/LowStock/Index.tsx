@@ -1,6 +1,9 @@
 import { usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
-import { ButtonLink, Card, EmptyRow, PageHeader, Table, Td, TextLink, Th } from '@/components/ui';
+import { ListFooter } from '@/components/Pagination';
+
+import { Button, ButtonLink, Card, EmptyRow, PageHeader, Table, Td, TextField, TextLink, Th } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import { formatCount } from '@/lib/format';
 import type { LowStockProduct } from '@/types';
@@ -9,6 +12,11 @@ type Row = LowStockProduct & { suggested_order: number };
 
 export default function Index({ products }: { products: Row[] }) {
     const { can } = usePage().props.auth;
+    const [search, setSearch] = useState('');
+    const term = search.trim().toLowerCase();
+    const shown = products.filter((product) =>
+        [product.name, product.sku, product.supplier_name ?? ''].some((value) => value.toLowerCase().includes(term)),
+    );
     const suppliers = new Map<number, string>();
 
     for (const product of products) {
@@ -41,24 +49,40 @@ export default function Index({ products }: { products: Row[] }) {
             )}
 
             <Card>
+                <div className="border-b border-zinc-200 p-4">
+                    <TextField
+                        label="Search low stock"
+                        type="search"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        data-search
+                        className="w-full sm:w-80"
+                    />
+                </div>
                 <Table>
                     <thead>
                         <tr>
                             <Th>Product</Th>
-                            <Th>Supplier</Th>
-                            <Th align="right">On hand</Th>
-                            <Th align="right">Reorder point</Th>
+                            <Th className="hidden sm:table-cell">Supplier</Th>
+                            <Th align="right" sorted="ascending">
+                                On hand
+                            </Th>
+                            <Th align="right" className="hidden sm:table-cell">
+                                Reorder point
+                            </Th>
                             <Th align="right">Suggested order</Th>
                         </tr>
                     </thead>
                     <tbody>
-                        {products.map((product) => (
+                        {shown.map((product) => (
                             <tr key={product.id}>
                                 <Td>
                                     <TextLink href={`/products/${product.id}`}>{product.name}</TextLink>
                                     <div className="text-xs whitespace-nowrap text-zinc-500">{product.sku}</div>
                                 </Td>
-                                <Td className="text-zinc-600">{product.supplier_name ?? 'No supplier'}</Td>
+                                <Td className="hidden text-zinc-600 sm:table-cell">
+                                    {product.supplier_name ?? 'No supplier'}
+                                </Td>
                                 <Td
                                     align="right"
                                     className={
@@ -69,7 +93,9 @@ export default function Index({ products }: { products: Row[] }) {
                                 >
                                     {formatCount(product.on_hand)}
                                 </Td>
-                                <Td align="right">{formatCount(product.reorder_point)}</Td>
+                                <Td align="right" className="hidden sm:table-cell">
+                                    {formatCount(product.reorder_point)}
+                                </Td>
                                 <Td align="right">
                                     {formatCount(product.suggested_order)}{' '}
                                     <span className="text-xs text-zinc-500">{product.unit}</span>
@@ -77,12 +103,35 @@ export default function Index({ products }: { products: Row[] }) {
                             </tr>
                         ))}
                         {products.length === 0 && (
-                            <EmptyRow colSpan={5}>
-                                Nothing to reorder. Every product is above its reorder point.
+                            <EmptyRow
+                                colSpan={5}
+                                title="Nothing to reorder"
+                                action={
+                                    <ButtonLink href="/products" variant="secondary">
+                                        View products
+                                    </ButtonLink>
+                                }
+                            >
+                                Every active product is above its reorder point. Set reorder points on products to be
+                                warned before they run out.
+                            </EmptyRow>
+                        )}
+                        {products.length > 0 && shown.length === 0 && (
+                            <EmptyRow
+                                colSpan={5}
+                                title={`Nothing matches “${search}”`}
+                                action={
+                                    <Button variant="secondary" onClick={() => setSearch('')}>
+                                        Clear all filters
+                                    </Button>
+                                }
+                            >
+                                Search by product name, SKU or supplier.
                             </EmptyRow>
                         )}
                     </tbody>
                 </Table>
+                <ListFooter shown={shown.length} total={products.length} noun="products" />
             </Card>
         </AppLayout>
     );

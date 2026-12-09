@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { MovementBadge } from '@/components/MovementBadge';
 import { EmptyRow, Table, Td, TextLink, Th } from '@/components/ui';
 import { formatCount, formatDateTime, formatSigned } from '@/lib/format';
@@ -5,35 +7,52 @@ import type { StockMovement } from '@/types';
 
 interface Props {
     movements: StockMovement[];
+    emptyTitle?: string;
+    emptyText?: ReactNode;
+    emptyAction?: ReactNode;
     showProduct?: boolean;
     showLocation?: boolean;
 }
 
-export default function MovementTable({ movements, showProduct = true, showLocation = true }: Props) {
+export default function MovementTable({
+    movements,
+    showProduct = true,
+    showLocation = true,
+    emptyTitle = 'No stock movements yet',
+    emptyText = 'Every receipt, issue, transfer and adjustment is recorded here, so stock levels can always be traced.',
+    emptyAction,
+}: Props) {
     const columns = 5 + Number(showProduct) + Number(showLocation);
 
     return (
         <Table>
             <thead>
                 <tr>
-                    <Th>When</Th>
+                    <Th sorted="descending" className="hidden sm:table-cell">
+                        When
+                    </Th>
                     <Th>Type</Th>
                     {showProduct && <Th>Product</Th>}
-                    {showLocation && <Th>Location</Th>}
+                    {showLocation && <Th className="hidden md:table-cell">Location</Th>}
                     <Th align="right">Change</Th>
-                    <Th align="right">Balance</Th>
-                    <Th>Reference</Th>
+                    <Th align="right" className="hidden sm:table-cell">
+                        Balance
+                    </Th>
+                    <Th className="hidden md:table-cell">Reference</Th>
                 </tr>
             </thead>
             <tbody>
                 {movements.map((movement) => (
                     <tr key={movement.id}>
-                        <Td className="whitespace-nowrap text-zinc-600">
+                        <Td className="hidden whitespace-nowrap text-zinc-600 sm:table-cell">
                             {formatDateTime(movement.created_at)}
                             {movement.user && <div className="text-xs text-zinc-500">{movement.user.name}</div>}
                         </Td>
                         <Td>
                             <MovementBadge type={movement.type} />
+                            <div className="mt-1 text-xs whitespace-nowrap text-zinc-500 sm:hidden">
+                                {formatDateTime(movement.created_at)}
+                            </div>
                         </Td>
                         {showProduct && (
                             <Td>
@@ -45,7 +64,7 @@ export default function MovementTable({ movements, showProduct = true, showLocat
                                 <div className="text-xs whitespace-nowrap text-zinc-500">{movement.product?.sku}</div>
                             </Td>
                         )}
-                        {showLocation && <Td>{movement.location?.name}</Td>}
+                        {showLocation && <Td className="hidden md:table-cell">{movement.location?.name}</Td>}
                         <Td
                             align="right"
                             className={
@@ -54,8 +73,10 @@ export default function MovementTable({ movements, showProduct = true, showLocat
                         >
                             {formatSigned(movement.quantity)}
                         </Td>
-                        <Td align="right">{formatCount(movement.balance_after)}</Td>
-                        <Td>
+                        <Td align="right" className="hidden sm:table-cell">
+                            {formatCount(movement.balance_after)}
+                        </Td>
+                        <Td className="hidden md:table-cell">
                             {movement.purchase_order_id ? (
                                 <TextLink href={`/purchase-orders/${movement.purchase_order_id}`}>
                                     {movement.reference}
@@ -67,7 +88,11 @@ export default function MovementTable({ movements, showProduct = true, showLocat
                         </Td>
                     </tr>
                 ))}
-                {movements.length === 0 && <EmptyRow colSpan={columns}>No stock movements yet.</EmptyRow>}
+                {movements.length === 0 && (
+                    <EmptyRow colSpan={columns} title={emptyTitle} action={emptyAction}>
+                        {emptyText}
+                    </EmptyRow>
+                )}
             </tbody>
         </Table>
     );

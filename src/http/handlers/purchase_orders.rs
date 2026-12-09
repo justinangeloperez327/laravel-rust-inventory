@@ -17,6 +17,9 @@ use crate::models::{
 #[laravel::query]
 #[derive(Serialize)]
 pub struct PurchaseOrderFilters {
+    #[default]
+    #[validate(max_length(100))]
+    pub search: String,
     pub status: Option<PurchaseOrderStatus>,
     pub supplier_id: Option<i64>,
 }
@@ -60,6 +63,16 @@ pub struct ItemForm {
 pub async fn index(Query(filters): Query<PurchaseOrderFilters>) -> laravel::Result<Page> {
     let mut query =
         PurchaseOrder::query().with((PurchaseOrder::supplier, PurchaseOrder::location, PurchaseOrder::items));
+
+    if !filters.search.is_empty() {
+        let reference = PurchaseOrder::supplier_reference.contains(&filters.search);
+        let number = filters.search.to_uppercase();
+
+        query = match number.trim_start_matches("PO-").parse::<i64>() {
+            Ok(id) => query.filter(PurchaseOrder::id.eq(id) | reference),
+            Err(_) => query.filter(reference),
+        };
+    }
 
     if let Some(status) = filters.status {
         query = query.filter(PurchaseOrder::status.eq(status));
@@ -182,7 +195,10 @@ pub async fn edit(Authenticated(user): Authenticated<User>, mut order: PurchaseO
     user.authorize(InventoryPolicy::manage_purchasing, ()).await?;
 
     if !order.is_draft() {
-        laravel::abort!(403, "Only draft purchase orders can be edited.");
+        laravel::abort!(
+            403,
+            "This order has been placed, so it can no longer be edited. Cancel it and start a new order to make changes."
+        );
     }
 
     order.load(PurchaseOrder::items).await?;
@@ -204,7 +220,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, mut order: PurchaseO
 
 pub async fn update(mut order: PurchaseOrder, Valid(input): Valid<PurchaseOrderForm>) -> laravel::Result<Redirect> {
     if !order.is_draft() {
-        invalid!(items => "Only draft purchase orders can be edited.");
+        invalid!(items => "This order has been placed, so it can no longer be edited. Cancel it and start a new order to make changes.");
     }
 
     ensure_distinct_products(&input.items)?;
@@ -235,7 +251,10 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, order: PurchaseOr
     user.authorize(InventoryPolicy::manage_purchasing, ()).await?;
 
     if !order.is_draft() {
-        inertia::flash("error", "Only draft purchase orders can be deleted. Cancel it instead.")?;
+        inertia::flash(
+            "error",
+            "Placed orders are kept for the record. Use Cancel order instead.",
+        )?;
 
         return Ok(redirect!(show, &order));
     }

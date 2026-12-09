@@ -268,6 +268,35 @@ async fn the_movement_ledger_can_be_filtered(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
+async fn the_movement_ledger_can_be_searched_by_reference(app: Application) -> laravel::Result<()> {
+    let staff = User::factory().create().await?;
+    let location = Location::factory().create().await?;
+    let product = Product::factory().create().await?;
+
+    for reference in ["DN-4417", "INV-900"] {
+        app.post("/stock-receipts")
+            .acting_as(&staff)
+            .form([
+                ("product_id", product.id.to_string().as_str()),
+                ("location_id", &location.id.to_string()),
+                ("quantity", "1"),
+                ("reference", reference),
+            ])
+            .await
+            .assert_redirect();
+    }
+
+    app.get("/stock-movements?search=DN-44")
+        .acting_as(&staff)
+        .await
+        .assert_inertia()
+        .has_count("movements.data", 1)
+        .equals("movements.data.0.reference", "DN-4417");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn reconcile_rebuilds_levels_that_drifted_from_the_ledger(_app: Application) -> laravel::Result<()> {
     let location = Location::factory().create().await?;
     let product = Product::factory().create().await?;

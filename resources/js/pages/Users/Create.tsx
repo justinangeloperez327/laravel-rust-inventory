@@ -1,30 +1,18 @@
-import { Form } from '@inertiajs/react';
-
-import { Button, ButtonLink, Card, FormActions, PageHeader } from '@/components/ui';
-import AppLayout from '@/layouts/AppLayout';
+import PageForm from '@/components/PageForm';
+import { PageHeader } from '@/components/ui';
 import UserFields from '@/components/UserFields';
+import AppLayout from '@/layouts/AppLayout';
 
 export default function Create() {
     return (
         <AppLayout title="Add user">
-            <PageHeader title="Add user" />
-            <Card className="max-w-3xl">
-                <Form action="/users" method="post">
-                    {({ errors, processing }) => (
-                        <>
-                            <UserFields errors={errors} />
-                            <FormActions>
-                                <Button type="submit" disabled={processing}>
-                                    Add user
-                                </Button>
-                                <ButtonLink href="/users" variant="ghost">
-                                    Cancel
-                                </ButtonLink>
-                            </FormActions>
-                        </>
-                    )}
-                </Form>
-            </Card>
+            <PageHeader
+                title="Add user"
+                description="Share the password with them directly. They can change it from their profile."
+            />
+            <PageForm action="/users" method="post" submitLabel="Add user" cancelHref="/users">
+                {(errors) => <UserFields errors={errors} />}
+            </PageForm>
         </AppLayout>
     );
 }

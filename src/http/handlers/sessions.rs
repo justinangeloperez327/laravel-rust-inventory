@@ -33,11 +33,11 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     let Some(user) = auth.validate(&login.email, &login.password).await? else {
         rate_limit::hit(&key, limit).await?;
-        invalid!(email => "These credentials do not match our records.");
+        invalid!(email => "That email and password don't match an account. Check both and try again.");
     };
 
     if !user.is_active() {
-        invalid!(email => "This account has been deactivated.");
+        invalid!(email => "This account is deactivated. Ask an administrator to reactivate it.");
     }
 
     rate_limit::clear(&key).await?;

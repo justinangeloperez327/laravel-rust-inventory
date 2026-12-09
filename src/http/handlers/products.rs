@@ -6,7 +6,7 @@ use laravel::numeric::Decimal;
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Category, InventoryPolicy, Product, StockLevel, StockMovement, Supplier, User};
+use crate::models::{Category, InventoryPolicy, Location, Product, StockLevel, StockMovement, Supplier, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -167,9 +167,11 @@ pub async fn show(mut product: Product) -> laravel::Result<Page> {
         .paginate(20)
         .await?;
 
+    let locations = Location::query().order_by(Location::name).get().await?;
+
     Ok(inertia::render(
         "Products/Show",
-        props! { product, levels, on_hand, stock_value, movements },
+        props! { product, levels, on_hand, stock_value, movements, locations },
     ))
 }
 

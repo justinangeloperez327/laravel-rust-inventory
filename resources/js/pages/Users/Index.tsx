@@ -1,19 +1,6 @@
-import { Form } from '@inertiajs/react';
-
+import ListToolbar from '@/components/ListToolbar';
 import Pagination from '@/components/Pagination';
-import {
-    Badge,
-    Button,
-    ButtonLink,
-    Card,
-    EmptyRow,
-    PageHeader,
-    Table,
-    Td,
-    TextField,
-    TextLink,
-    Th,
-} from '@/components/ui';
+import { Badge, ButtonLink, Card, EmptyRow, PageHeader, Table, Td, TextLink, Th } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import { formatDate, roleLabels } from '@/lib/format';
 import type { Paginated, User } from '@/types';
@@ -33,30 +20,14 @@ export default function Index({ users, filters }: Props) {
             />
 
             <Card>
-                <Form
-                    action="/users"
-                    method="get"
-                    options={{ preserveState: true }}
-                    className="flex flex-wrap items-end gap-3 border-b border-zinc-200 p-4"
-                >
-                    <TextField
-                        label="Search"
-                        name="search"
-                        defaultValue={filters.search}
-                        placeholder="Name or email"
-                        className="w-full sm:w-72"
-                    />
-                    <Button type="submit" variant="secondary">
-                        Search
-                    </Button>
-                </Form>
+                <ListToolbar action="/users" searchLabel="Search users" search={filters.search} />
                 <Table>
                     <thead>
                         <tr>
-                            <Th>Name</Th>
+                            <Th sorted="ascending">Name</Th>
                             <Th>Role</Th>
                             <Th>Status</Th>
-                            <Th>Added</Th>
+                            <Th className="hidden sm:table-cell">Added</Th>
                         </tr>
                     </thead>
                     <tbody>
@@ -74,13 +45,25 @@ export default function Index({ users, filters }: Props) {
                                         <Badge tone="green">Active</Badge>
                                     )}
                                 </Td>
-                                <Td className="text-zinc-600">{formatDate(user.created_at)}</Td>
+                                <Td className="hidden text-zinc-600 sm:table-cell">{formatDate(user.created_at)}</Td>
                             </tr>
                         ))}
-                        {users.data.length === 0 && <EmptyRow colSpan={4}>No users match “{filters.search}”.</EmptyRow>}
+                        {users.data.length === 0 && (
+                            <EmptyRow
+                                colSpan={4}
+                                title={`No users match “${filters.search}”`}
+                                action={
+                                    <ButtonLink href="/users" variant="secondary">
+                                        Clear all filters
+                                    </ButtonLink>
+                                }
+                            >
+                                Search by name or email address.
+                            </EmptyRow>
+                        )}
                     </tbody>
                 </Table>
-                <Pagination page={users} />
+                <Pagination page={users} noun="users" />
             </Card>
         </AppLayout>
     );

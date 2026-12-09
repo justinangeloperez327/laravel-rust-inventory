@@ -47,12 +47,6 @@ pub async fn index() -> laravel::Result<Page> {
     Ok(inertia::render("Locations/Index", props! { locations }))
 }
 
-pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
-    user.authorize(InventoryPolicy::manage_catalog, ()).await?;
-
-    Ok(inertia::render("Locations/Create", ()))
-}
-
 pub async fn store(Valid(input): Valid<NewLocation>) -> laravel::Result<Redirect> {
     let location = create!(Location { ..input }).await?;
 
@@ -102,12 +96,6 @@ pub async fn show(location: Location) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn edit(Authenticated(user): Authenticated<User>, location: Location) -> laravel::Result<Page> {
-    user.authorize(InventoryPolicy::manage_catalog, ()).await?;
-
-    Ok(inertia::render("Locations/Edit", props! { location }))
-}
-
 pub async fn update(mut location: Location, Valid(input): Valid<EditLocation>) -> laravel::Result<Redirect> {
     update!(location { ..input }).await?;
 
@@ -125,7 +113,10 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, location: Locatio
         .await?;
 
     if has_history {
-        inertia::flash("error", "This location has stock history, so it can't be deleted.")?;
+        inertia::flash(
+            "error",
+            "This location has stock history, so it can't be deleted. Rename it instead if it's no longer used.",
+        )?;
 
         return Ok(redirect!(show, &location));
     }

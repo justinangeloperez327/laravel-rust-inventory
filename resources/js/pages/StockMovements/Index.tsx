@@ -1,13 +1,13 @@
-import { Form } from '@inertiajs/react';
-
+import ListToolbar from '@/components/ListToolbar';
 import MovementTable from '@/components/MovementTable';
 import Pagination from '@/components/Pagination';
-import { Button, Card, DownloadLink, PageHeader, SelectField } from '@/components/ui';
+import { ButtonLink, Card, PageHeader } from '@/components/ui';
 import AppLayout from '@/layouts/AppLayout';
 import { movementLabels } from '@/lib/format';
 import type { Location, MovementType, Paginated, Product, StockMovement } from '@/types';
 
 interface Filters {
+    search: string;
     product_id: number | null;
     location_id: number | null;
     type: MovementType | null;
@@ -24,7 +24,7 @@ function exportUrl(filters: Filters): string {
     const query = new URLSearchParams();
 
     for (const [key, value] of Object.entries(filters)) {
-        if (value !== null) {
+        if (value !== null && value !== '') {
             query.set(key, String(value));
         }
     }
@@ -35,49 +35,69 @@ function exportUrl(filters: Filters): string {
 }
 
 export default function Index({ movements, filters, products, locations }: Props) {
+    const filtered =
+        filters.search !== '' || filters.product_id !== null || filters.location_id !== null || filters.type !== null;
+
     return (
         <AppLayout title="Stock movements">
             <PageHeader
                 title="Stock movements"
-                description="Every change to stock, newest first. Movements can't be edited; correct mistakes with an adjustment."
-                actions={<DownloadLink href={exportUrl(filters)}>Export CSV</DownloadLink>}
+                description="Every change to stock, newest first. Movements can't be edited; correct a mistake with an adjustment."
             />
             <Card>
-                <Form
+                <ListToolbar
                     action="/stock-movements"
-                    method="get"
-                    className="grid grid-cols-1 items-end gap-3 border-b border-zinc-200 p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]"
-                >
-                    <SelectField label="Product" name="product_id" defaultValue={filters.product_id ?? ''}>
-                        <option value="">All products</option>
-                        {products.map((product) => (
-                            <option key={product.id} value={product.id}>
-                                {product.name} ({product.sku})
-                            </option>
-                        ))}
-                    </SelectField>
-                    <SelectField label="Location" name="location_id" defaultValue={filters.location_id ?? ''}>
-                        <option value="">All locations</option>
-                        {locations.map((location) => (
-                            <option key={location.id} value={location.id}>
-                                {location.name}
-                            </option>
-                        ))}
-                    </SelectField>
-                    <SelectField label="Type" name="type" defaultValue={filters.type ?? ''}>
-                        <option value="">All types</option>
-                        {(Object.keys(movementLabels) as MovementType[]).map((type) => (
-                            <option key={type} value={type}>
-                                {movementLabels[type]}
-                            </option>
-                        ))}
-                    </SelectField>
-                    <Button type="submit" variant="secondary">
-                        Filter
-                    </Button>
-                </Form>
-                <MovementTable movements={movements.data} />
-                <Pagination page={movements} />
+                    searchLabel="Search references and notes"
+                    search={filters.search}
+                    exportHref={exportUrl(filters)}
+                    filters={[
+                        {
+                            name: 'product_id',
+                            label: 'Product',
+                            value: filters.product_id,
+                            anyLabel: 'All products',
+                            options: products.map((product) => ({
+                                value: product.id,
+                                label: `${product.name} (${product.sku})`,
+                            })),
+                        },
+                        {
+                            name: 'location_id',
+                            label: 'Location',
+                            value: filters.location_id,
+                            anyLabel: 'All locations',
+                            options: locations.map((location) => ({ value: location.id, label: location.name })),
+                        },
+                        {
+                            name: 'type',
+                            label: 'Type',
+                            value: filters.type,
+                            anyLabel: 'All types',
+                            options: (Object.keys(movementLabels) as MovementType[]).map((type) => ({
+                                value: type,
+                                label: movementLabels[type],
+                            })),
+                        },
+                    ]}
+                />
+                {filtered ? (
+                    <MovementTable
+                        movements={movements.data}
+                        emptyTitle="No movements match"
+                        emptyText="Try a different product, location or type, or a shorter search."
+                        emptyAction={
+                            <ButtonLink href="/stock-movements" variant="secondary">
+                                Clear all filters
+                            </ButtonLink>
+                        }
+                    />
+                ) : (
+                    <MovementTable
+                        movements={movements.data}
+                        emptyAction={<ButtonLink href="/stock-receipts/create">Receive stock</ButtonLink>}
+                    />
+                )}
+                <Pagination page={movements} noun="movements" />
             </Card>
         </AppLayout>
     );

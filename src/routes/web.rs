@@ -28,9 +28,9 @@ pub fn routes(route: &mut Router) {
             resource!(password::{update}).single();
             resource!(users).except([Action::Show, Action::Destroy]);
 
-            resource!(categories).except([Action::Show]);
+            resource!(categories).except([Action::Show, Action::Create, Action::Edit]);
             resource!(suppliers);
-            resource!(locations);
+            resource!(locations).except([Action::Create, Action::Edit]);
             resource!(products).except([Action::Destroy]);
             route.post("/products/{product}/archive", product_archives::store);
             route.delete("/products/{product}/archive", product_archives::destroy);
