@@ -127,7 +127,7 @@ export interface LowStockProduct {
     supplier_name: string | null;
 }
 
-export interface PaginationLink {
+interface PaginationLink {
     url: string | null;
     label: string;
     active: boolean;

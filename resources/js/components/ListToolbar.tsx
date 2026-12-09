@@ -9,7 +9,6 @@ export interface Filter {
     label: string;
     value: string | number | null;
     options: { value: string | number; label: string }[];
-    /** The option meaning "no filter", e.g. "All suppliers". */
     anyLabel: string;
     /** A value that counts as unfiltered even though it is sent, like the products list's `active` status. */
     defaultValue?: string;
@@ -45,7 +44,6 @@ function hrefWithout(action: string, search: string, filters: Filter[], removed?
     return string ? `${action}?${string}` : action;
 }
 
-/** The List pattern's toolbar: search, one Filters panel, export, and the active filters as removable chips. */
 export default function ListToolbar({ action, searchLabel, search, filters = [], exportHref }: Props) {
     const active = filters.filter(isActive);
     const [open, setOpen] = useState(false);

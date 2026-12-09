@@ -17,7 +17,7 @@ function rememberedLocation(locations: Location[]): number | '' {
     return locations.some((location) => location.id === remembered) ? remembered : '';
 }
 
-export function LocationSelect({
+function LocationSelect({
     locations,
     name = 'location_id',
     label = 'Location',
@@ -102,7 +102,6 @@ interface Props {
     cancel: ReactNode;
 }
 
-/** One form for every kind of stock change; the server decides the movement. */
 export function StockActionForm({
     kind,
     locations,

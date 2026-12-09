@@ -167,8 +167,7 @@ export function Td({
     );
 }
 
-/** An empty table or list, kept inside its frame: what belongs here, why it's worth filling, and what to do. */
-export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
     return (
         <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
             <p className="text-base font-medium text-zinc-900">{title}</p>
@@ -377,10 +376,7 @@ function describeInvalid(element: Control, label: string, requiredMessage?: stri
     return element.validationMessage;
 }
 
-/**
- * Blur-first validation: nothing is flagged while typing, the field is checked when it's left, and an error clears
- * as soon as the person starts correcting it. Server errors follow the same clear-on-edit rule.
- */
+/** Checks a field when it's left, never while typing; any error, server ones included, clears on the next edit. */
 function useFieldValidation(label: string, serverError: string | undefined, requiredMessage: string | undefined) {
     const [localError, setLocalError] = useState<string>();
     const [serverHidden, setServerHidden] = useState(false);
@@ -606,7 +602,6 @@ export function Checkbox({ label, hint, ...props }: { label: string; hint?: stri
     );
 }
 
-/** Save and Cancel stay on screen while a long form scrolls. */
 export function FormActions({ children }: { children: ReactNode }) {
     return (
         <div className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-b-lg border-t border-zinc-200 bg-white px-4 py-3">
@@ -619,5 +614,4 @@ export function FormBody({ children }: { children: ReactNode }) {
     return <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2">{children}</div>;
 }
 
-/** The width a single-column form reads best at. */
 export const formWidth = 'max-w-[40rem]';

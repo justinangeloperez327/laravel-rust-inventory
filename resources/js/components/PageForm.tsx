@@ -17,7 +17,6 @@ interface Props {
     children: (errors: Errors) => ReactNode;
 }
 
-/** The Form pattern: one narrow column, sticky actions, a guard against leaving with unsaved changes. */
 export default function PageForm({
     action,
     method,

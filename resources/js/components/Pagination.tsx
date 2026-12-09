@@ -44,7 +44,6 @@ export default function Pagination<T>({ page, noun }: { page: Paginated<T>; noun
     );
 }
 
-/** The footer for short lists that load in full. */
 export function ListFooter({ shown, total, noun }: { shown: number; total: number; noun: string }) {
     return (
         <p className="px-4 py-3 text-sm text-zinc-600">

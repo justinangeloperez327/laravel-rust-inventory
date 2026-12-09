@@ -4,10 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Button, cx } from '@/components/ui';
 
-/**
- * Opens a native modal dialog, which traps focus and closes on Escape, and returns focus to whatever had it before.
- * Clicking the backdrop counts as Escape.
- */
+/** Native `<dialog>` traps focus and handles Escape; this also returns focus and treats a backdrop click as Escape. */
 function useModal(open: boolean, onClose: () => void, initialFocus?: React.RefObject<HTMLElement | null>) {
     const ref = useRef<HTMLDialogElement>(null);
 
@@ -97,8 +94,7 @@ type Pending = ConfirmRequest & { resolve: (confirmed: boolean) => void };
 
 let showConfirm: ((request: Pending) => void) | null = null;
 
-/** Asks before something that can't be undone. Resolves `true` only when the named action is chosen. */
-export function confirmAction(request: ConfirmRequest): Promise<boolean> {
+function confirmAction(request: ConfirmRequest): Promise<boolean> {
     return new Promise((resolve) => {
         if (showConfirm) {
             showConfirm({ ...request, resolve });
@@ -167,7 +163,6 @@ export function ConfirmHost() {
     );
 }
 
-/** A button that sends a request only after a named confirmation. */
 export function ConfirmAction({
     href,
     method,
@@ -202,7 +197,6 @@ export function ConfirmAction({
     );
 }
 
-/** Asks before leaving a page with unsaved changes, both for in-app links and for closing the tab. */
 export function LeaveGuard({ dirty }: { dirty: boolean }) {
     useEffect(() => {
         if (!dirty) {
@@ -268,10 +262,7 @@ function resetControl(control: Control) {
     }
 }
 
-/**
- * Keeps an unsaved copy of an uncontrolled form on this device, so a refresh or a closed tab loses nothing.
- * Wrap the fields in the returned `ref`; call `clear` once the form is saved.
- */
+/** Saves an uncontrolled form to localStorage. Wrap the fields in `ref`; call `clear` once saved. */
 export function useFormDraft(key: string) {
     const ref = useRef<HTMLDivElement>(null);
     const [restoredAt, setRestoredAt] = useState<string | null>(null);

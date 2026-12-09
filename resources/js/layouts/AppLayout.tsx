@@ -189,7 +189,6 @@ function Navigation() {
     );
 }
 
-/** On narrow screens the sidebar becomes a modal menu: focus stays inside, Escape closes, focus returns. */
 function MobileMenu({ name }: { name: string }) {
     const dialog = useRef<HTMLDialogElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
