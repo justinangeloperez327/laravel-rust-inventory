@@ -1,4 +1,6 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::TokenMismatch;
+use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
 use crate::http::middleware::HandleInertiaRequests;
@@ -24,6 +26,17 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
+            });
+        })
+        .with_errors(|errors, _| {
+            // A 303 so the browser follows with GET: HandleInertiaRequests hasn't run to convert it yet.
+            errors.render(|_: &TokenMismatch, request, _| {
+                request.header("X-Inertia").map(|_| {
+                    Redirect::back().status(303).with(
+                        "status",
+                        "This page expired while it was open. Check your changes and save again.",
+                    )
+                })
             });
         })
 }

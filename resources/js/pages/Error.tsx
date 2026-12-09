@@ -19,10 +19,6 @@ const headlines: Record<number, { title: string; body: string }> = {
         title: "We couldn't find that page",
         body: 'It may have been deleted, or the link may be out of date. Start again from the dashboard.',
     },
-    419: {
-        title: 'This page expired',
-        body: 'You were away for a while. Reload the page and try again; nothing was saved.',
-    },
     429: {
         title: 'Too many requests',
         body: 'Wait a minute, then try again.',

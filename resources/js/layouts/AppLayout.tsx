@@ -67,7 +67,7 @@ interface Toast {
 }
 
 function Toasts() {
-    const { flash } = usePage();
+    const { flash, props } = usePage();
     const [toasts, setToasts] = useState<Toast[]>([]);
 
     useEffect(() => {
@@ -81,10 +81,14 @@ function Toasts() {
             incoming.push({ id: Date.now() + 1, kind: 'error', message: flash.error });
         }
 
+        if (props.status) {
+            incoming.push({ id: Date.now() + 2, kind: 'error', message: props.status });
+        }
+
         if (incoming.length > 0) {
             setToasts((current) => [...current, ...incoming]);
         }
-    }, [flash]);
+    }, [flash, props.status]);
 
     useEffect(() => {
         const notice = toasts.find((toast) => toast.kind === 'toast');

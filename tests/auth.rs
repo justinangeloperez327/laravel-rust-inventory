@@ -70,3 +70,35 @@ async fn users_can_log_out(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_expired_inertia_form_goes_back_with_a_notice(app: Application) -> laravel::Result<()> {
+    let manager = User::factory().manager().create().await?;
+
+    app.post("/categories")
+        .acting_as(&manager)
+        .header("sec-fetch-site", "cross-site")
+        .header("x-inertia", "true")
+        .from("/categories")
+        .form([("name", "Tools")])
+        .await
+        .assert_status(303)
+        .assert_redirect_back()
+        .assert_session_present("status");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_forged_request_without_inertia_is_still_refused(app: Application) -> laravel::Result<()> {
+    let manager = User::factory().manager().create().await?;
+
+    app.post("/categories")
+        .acting_as(&manager)
+        .header("sec-fetch-site", "cross-site")
+        .form([("name", "Tools")])
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
